@@ -502,8 +502,12 @@ jmp RESUME
 -- tables (BLEND_TABLES, built by BUILD_BLEND the first time, as the game's sprite drawing
 -- does): 33 levels of 0x200 bytes, level L scales a colour by L/32, entry 8 * channel value
 -- at +0 blue, +2 green, +4 red, already in place. A pixel of level L (alpha / 8, rounded)
--- is table L of the picture's colour plus table 32 - L of the screen's.
--- SCRATCH +20: the level, +24: the picture's part, +44: green mask, +48: pixel format.
+-- is table L of the picture's colour plus table 32 - L of the screen's. A screen pixel in
+-- the game's see-through colour (magenta: 0xF81F in RGB565, 0x7C1F in RGB555; the panel's
+-- gaps, where the map shows) is not mixed: from level 16 the picture's colour is written,
+-- below it nothing.
+-- SCRATCH +20: the level, +24: the picture's part, +44: green mask, +48: pixel format,
+-- +52: see-through colour.
 templates.blit = [[
 push ebp
 push ebx
@@ -550,11 +554,13 @@ mov [SCRATCH+12],edx
 mov ebp,[esi+8]
 mov dword [SCRATCH+44],0x3F
 mov dword [SCRATCH+48],0x565
+mov dword [SCRATCH+52],0xF81F
 cmp dword [PIXEL_FORMAT],0x565
 je format_known
 mov ebp,[esi+0xC]
 mov dword [SCRATCH+44],0x1F
 mov dword [SCRATCH+48],0x555
+mov dword [SCRATCH+52],0x7C1F
 format_known:
 mov ebx,[SCRATCH+8]
 next_row:
@@ -584,6 +590,15 @@ test edx,edx
 je skip_pixel
 cmp edx,32
 jae opaque
+push eax
+movzx eax,word [edi+ecx*2]
+cmp eax,[SCRATCH+52]
+pop eax
+jne mixed
+cmp edx,16
+jae opaque
+jmp skip_pixel
+mixed:
 mov [SCRATCH+20],edx
 movzx eax,word [ebp+eax*2]
 push ebx
@@ -800,10 +815,11 @@ ret
 -- text style. x, y = where the portrait was drawn; the panel's origin is that minus the
 -- portrait's place in the menu (ITEM_PLACES), and the text goes to TIP_PLACES for the unit:
 -- above or under the unit's name and cost, wherever there is room, on the same layer the
--- game draws that line on (TextManager +0x1C): on the interface (barracks, mercenary post)
--- the layer the menu is drawn on is left as it is, as "Available peasants" does - forcing
--- another one there turned the beige pink; the map, shifted by the camera, where it lies
--- above the panel (guilds, cathedral - TIP_LAYERS 1). The layer is put back afterwards.
+-- game draws that line on (TextManager +0x1C): on the interface (barracks) the layer the
+-- menu is drawn on is left as it is, as "Available peasants" does - forcing another one
+-- there turned the beige pink; the map, shifted by the camera, where it lies above the
+-- panel (mercenary post, guilds, cathedral - TIP_LAYERS 1).
+-- The layer is put back afterwards.
 templates.tooltip = [[
 push esi
 push edi

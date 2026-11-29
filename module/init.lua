@@ -291,17 +291,22 @@ local UNIT_TYPE_COUNT = 80
 -- top line of the barracks panel (y 424), so the tooltip goes above it, on the
 -- crenellations; in the guilds and the cathedral the cost is at y 415, above the parchment,
 -- drawn on the map layer, and the tooltip goes under it, 10 px up, drawn the same way; the
--- mercenary post shows its cost at the bottom, so its tooltip uses the free top line.
+-- mercenary post's panel picture starts at y 405 and is see-through between its tent poles
+-- down to y 447 (text there is mixed with the see-through colour), so its tooltip goes
+-- above the poles, on the map layer.
 local TIP_X = 20
 local TIP_LINE = 18
 local TIP_Y_BARRACKS = 424 - TIP_LINE
 local TIP_Y_GUILDS = 415 + TIP_LINE - 10
-local TIP_Y_MERCENARIES = 424
+local TIP_Y_MERCENARIES = 405 - TIP_LINE
 local TIP_FONT = 0x12
 local TIP_COLOUR = 0xB8EEFB
 local TIPS = require("messages").english
 
-local TIP_ON_MAP_LAYER = { [30] = true, [29] = true, [5] = true, [37] = true }
+local TIP_ON_MAP_LAYER = {
+  [30] = true, [29] = true, [5] = true, [37] = true,
+  [70] = true, [71] = true, [72] = true, [73] = true, [74] = true, [75] = true, [76] = true,
+}
 -- renderCurrentlyDisplayedTextConstructionCost: the hover text, read for the camera offset
 -- it adds to text it draws on the map layer.
 local AOB_HOVER_TEXT = "8B 15 ? ? ? ? 83 EC 0C 83 7C 24 10 00 53 8B 1D ? ? ? ? 56 8B F1 75 17 83 FB "
