@@ -1,7 +1,17 @@
 name: smarter-recruits
 display-name: Smarter Recruits
 type: module
-version: 1.0.10
-author: Monsterfish
+version: 1.0.14
+author: Monsterfish & Krarilotus
 meta:
-  version: 1.0.10
+  version: 1.0.0
+game:
+- SHC==1.41
+- SHCE==1.41
+dependencies:
+  framework: ^3.0.8
+  frontend: '>=1.0.2'
+  textResourceModifier: ^0.3.0
+tags:
+- behavior
+- bugfixes

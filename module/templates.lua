@@ -146,18 +146,6 @@ push eax
 push edx
 push ebx
 mov ebx,eax
-cmp byte [DIAG_ON],0
-je no_dump
-mov eax,[GAME_TICKS]
-sub eax,[DIAG]
-cmp eax,DUMP_EVERY
-jb no_dump
-mov eax,[GAME_TICKS]
-mov [DIAG],eax
-pushad
-call DUMP
-popad
-no_dump:
 cmp ebx,MARK_COUNT
 jae finish
 test byte [MARKS+ebx],1
@@ -186,7 +174,6 @@ movzx edx,byte [STANCE]
 cmp word [eax+TRIBE_STANCES],dx
 je stance_kept
 mov word [eax+TRIBE_STANCES],dx
-inc dword [DIAG+28]
 stance_kept:
 cmp word [ecx+U_LOGICAL],2
 jne busy
@@ -207,7 +194,6 @@ mov word [ecx+U_GO_TO_RALLY_POINT],1
 mov word [ecx+U_STATE],0
 mov word [ecx+U_RESUME_X],0
 mov word [ecx+U_RESUME_Y],0
-inc dword [DIAG+20]
 jmp finish
 busy:
 mov byte [IDLE+ebx],0
@@ -273,7 +259,6 @@ inc byte [STILL+ebx]
 jmp still_checked
 standing:
 mov word [ecx+U_FREE_TO_REACT],1
-inc dword [DIAG+32]
 still_checked:
 movsx edx,word [ecx+U_TYPE]
 cmp edx,80
@@ -305,7 +290,6 @@ push eax
 mov ecx,TRIBE_STATE
 call GIVE_TRIBE_INSTRUCTION
 pop ecx
-inc dword [DIAG+12]
 jmp finish
 unmark:
 and byte [MARKS+ebx],0xFD
@@ -355,7 +339,6 @@ mov eax,[RUN_SHEETS+edx*4]
 mov [ecx+U_ANIM_SHEET],eax
 movzx edx,byte [RUN_SPEEDS+edx]
 mov word [ecx+U_STATE_SPEED],dx
-inc dword [DIAG+36]
 done:
 pop edx
 pop ecx
@@ -431,7 +414,6 @@ duty_no:
 pop eax
 jmp not_ours
 ours:
-inc dword [DIAG+4]
 push ecx
 push edx
 push eax
@@ -452,7 +434,6 @@ push eax
 push dword [esp+0x1C]
 mov ecx,TRIBES
 call REMOVE_FROM_GROUP
-inc dword [DIAG+24]
 keep_group:
 pop eax
 pop edx
@@ -479,7 +460,6 @@ cmp ebx,MARK_COUNT
 jae not_ours
 test byte [MARKS+ebx],3
 je not_ours
-inc dword [DIAG+16]
 cmp ebx,ebx
 jmp RESUME
 not_ours:
@@ -509,7 +489,6 @@ cmp edx,[LOCAL_PLAYER]
 jne done
 movzx edx,byte [STANCE]
 mov word [ecx+STANCE_OFFSET],dx
-inc dword [DIAG+8]
 done:
 push eax
 mov eax,[esp+0x10]
@@ -523,8 +502,12 @@ jmp RESUME
 -- tables (BLEND_TABLES, built by BUILD_BLEND the first time, as the game's sprite drawing
 -- does): 33 levels of 0x200 bytes, level L scales a colour by L/32, entry 8 * channel value
 -- at +0 blue, +2 green, +4 red, already in place. A pixel of level L (alpha / 8, rounded)
--- is table L of the picture's colour plus table 32 - L of the screen's.
--- SCRATCH +20: the level, +24: the picture's part, +44: green mask, +48: pixel format.
+-- is table L of the picture's colour plus table 32 - L of the screen's. A screen pixel in
+-- the game's see-through colour (magenta: 0xF81F in RGB565, 0x7C1F in RGB555; the panel's
+-- gaps, where the map shows) is not mixed: from level 16 the picture's colour is written,
+-- below it nothing.
+-- SCRATCH +20: the level, +24: the picture's part, +44: green mask, +48: pixel format,
+-- +52: see-through colour.
 templates.blit = [[
 push ebp
 push ebx
@@ -571,11 +554,13 @@ mov [SCRATCH+12],edx
 mov ebp,[esi+8]
 mov dword [SCRATCH+44],0x3F
 mov dword [SCRATCH+48],0x565
+mov dword [SCRATCH+52],0xF81F
 cmp dword [PIXEL_FORMAT],0x565
 je format_known
 mov ebp,[esi+0xC]
 mov dword [SCRATCH+44],0x1F
 mov dword [SCRATCH+48],0x555
+mov dword [SCRATCH+52],0x7C1F
 format_known:
 mov ebx,[SCRATCH+8]
 next_row:
@@ -605,6 +590,15 @@ test edx,edx
 je skip_pixel
 cmp edx,32
 jae opaque
+push eax
+movzx eax,word [edi+ecx*2]
+cmp eax,[SCRATCH+52]
+pop eax
+jne mixed
+cmp edx,16
+jae opaque
+jmp skip_pixel
+mixed:
 mov [SCRATCH+20],edx
 movzx eax,word [ebp+eax*2]
 push ebx
@@ -820,11 +814,9 @@ ret
 -- tooltip(x, y, unit, text), cdecl: the button's help text, one line of the panel's own
 -- text style. x, y = where the portrait was drawn; the panel's origin is that minus the
 -- portrait's place in the menu (ITEM_PLACES), and the text goes to TIP_PLACES for the unit:
--- above or under the unit's name and cost, wherever there is room, on the same layer the
--- game draws that line on (TextManager +0x1C): on the interface (barracks, mercenary post)
--- the layer the menu is drawn on is left as it is, as "Available peasants" does - forcing
--- another one there turned the beige pink; the map, shifted by the camera, where it lies
--- above the panel (guilds, cathedral - TIP_LAYERS 1). The layer is put back afterwards.
+-- above the panel or under the unit's cost, where nothing see-through lies under it, on
+-- the map layer (TextManager +0x1C = 1), shifted by the camera. The layer is put back
+-- afterwards.
 templates.tooltip = [[
 push esi
 push edi
@@ -836,12 +828,9 @@ add edi,[TIP_PLACES+esi*8]
 mov eax,[esp+0x14]
 sub eax,[ITEM_PLACES+esi*8+4]
 add eax,[TIP_PLACES+esi*8+4]
-cmp byte [TIP_LAYERS+esi],0
-je layer_chosen
 mov dword [TEXT_MANAGER+0x1C],1
 add edi,[CAMERA_X]
 add eax,[CAMERA_Y]
-layer_chosen:
 push 0
 push 0
 push FONT
