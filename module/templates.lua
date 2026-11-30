@@ -814,12 +814,9 @@ ret
 -- tooltip(x, y, unit, text), cdecl: the button's help text, one line of the panel's own
 -- text style. x, y = where the portrait was drawn; the panel's origin is that minus the
 -- portrait's place in the menu (ITEM_PLACES), and the text goes to TIP_PLACES for the unit:
--- above or under the unit's name and cost, wherever there is room, on the same layer the
--- game draws that line on (TextManager +0x1C): on the interface (barracks) the layer the
--- menu is drawn on is left as it is, as "Available peasants" does - forcing another one
--- there turned the beige pink; the map, shifted by the camera, where it lies above the
--- panel (mercenary post, guilds, cathedral - TIP_LAYERS 1).
--- The layer is put back afterwards.
+-- above the panel or under the unit's cost, where nothing see-through lies under it, on
+-- the map layer (TextManager +0x1C = 1), shifted by the camera. The layer is put back
+-- afterwards.
 templates.tooltip = [[
 push esi
 push edi
@@ -831,12 +828,9 @@ add edi,[TIP_PLACES+esi*8]
 mov eax,[esp+0x14]
 sub eax,[ITEM_PLACES+esi*8+4]
 add eax,[TIP_PLACES+esi*8+4]
-cmp byte [TIP_LAYERS+esi],0
-je layer_chosen
 mov dword [TEXT_MANAGER+0x1C],1
 add edi,[CAMERA_X]
 add eax,[CAMERA_Y]
-layer_chosen:
 push 0
 push 0
 push FONT

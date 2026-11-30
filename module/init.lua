@@ -287,26 +287,20 @@ local RALLY_COMMANDS = {
 local UNIT_TYPE_COUNT = 80
 
 -- Tooltips: one line of text in the panel's own style (the colour and size of "Available
--- peasants"), at the left of the panel. The game writes a unit's name and gold cost on the
--- top line of the barracks panel (y 424), so the tooltip goes above it, on the
--- crenellations; in the guilds and the cathedral the cost is at y 415, above the parchment,
--- drawn on the map layer, and the tooltip goes under it, 10 px up, drawn the same way; the
--- mercenary post's panel picture starts at y 405 and is see-through between its tent poles
--- down to y 447 (text there is mixed with the see-through colour), so its tooltip goes
--- above the poles, on the map layer.
+-- peasants"), at the left of the panel. The barracks and mercenary post panel pictures
+-- start at y 405 and are see-through between their crenellations (down to y 422) and tent
+-- poles (down to y 447); text there is mixed with the see-through colour, so their
+-- tooltips go above the panel. In the guilds and the cathedral the cost is at y 415,
+-- above the parchment, and the tooltip goes under it, 10 px up. All are drawn on the map
+-- layer, as the guilds' cost is.
 local TIP_X = 20
 local TIP_LINE = 18
-local TIP_Y_BARRACKS = 424 - TIP_LINE
+local TIP_Y_ABOVE_PANEL = 405 - TIP_LINE
 local TIP_Y_GUILDS = 415 + TIP_LINE - 10
-local TIP_Y_MERCENARIES = 405 - TIP_LINE
 local TIP_FONT = 0x12
 local TIP_COLOUR = 0xB8EEFB
 local TIPS = require("messages").english
 
-local TIP_ON_MAP_LAYER = {
-  [30] = true, [29] = true, [5] = true, [37] = true,
-  [70] = true, [71] = true, [72] = true, [73] = true, [74] = true, [75] = true, [76] = true,
-}
 -- renderCurrentlyDisplayedTextConstructionCost: the hover text, read for the camera offset
 -- it adds to text it draws on the map layer.
 local AOB_HOVER_TEXT = "8B 15 ? ? ? ? 83 EC 0C 83 7C 24 10 00 53 8B 1D ? ? ? ? 56 8B F1 75 17 83 FB "
@@ -314,11 +308,12 @@ local AOB_HOVER_TEXT = "8B 15 ? ? ? ? 83 EC 0C 83 7C 24 10 00 53 8B 1D ? ? ? ? 5
 local HOVER_TEXT_CAMERA_X = { 0x5C, { 0x03, 0x0D } }
 local HOVER_TEXT_CAMERA_Y = { 0x62, { 0x03, 0x3D } }
 local TIP_Y = {
-  [22] = TIP_Y_BARRACKS, [23] = TIP_Y_BARRACKS, [24] = TIP_Y_BARRACKS, [25] = TIP_Y_BARRACKS,
-  [26] = TIP_Y_BARRACKS, [27] = TIP_Y_BARRACKS, [28] = TIP_Y_BARRACKS,
-  [70] = TIP_Y_MERCENARIES, [71] = TIP_Y_MERCENARIES, [72] = TIP_Y_MERCENARIES,
-  [73] = TIP_Y_MERCENARIES, [74] = TIP_Y_MERCENARIES, [75] = TIP_Y_MERCENARIES,
-  [76] = TIP_Y_MERCENARIES,
+  [22] = TIP_Y_ABOVE_PANEL, [23] = TIP_Y_ABOVE_PANEL, [24] = TIP_Y_ABOVE_PANEL,
+  [25] = TIP_Y_ABOVE_PANEL, [26] = TIP_Y_ABOVE_PANEL, [27] = TIP_Y_ABOVE_PANEL,
+  [28] = TIP_Y_ABOVE_PANEL,
+  [70] = TIP_Y_ABOVE_PANEL, [71] = TIP_Y_ABOVE_PANEL, [72] = TIP_Y_ABOVE_PANEL,
+  [73] = TIP_Y_ABOVE_PANEL, [74] = TIP_Y_ABOVE_PANEL, [75] = TIP_Y_ABOVE_PANEL,
+  [76] = TIP_Y_ABOVE_PANEL,
   [30] = TIP_Y_GUILDS, [29] = TIP_Y_GUILDS, [5] = TIP_Y_GUILDS, [37] = TIP_Y_GUILDS,
 }
 
@@ -991,7 +986,6 @@ local function installButtons(values, rallyOn, stanceOn)
     itemPlaces = core.allocate(UNIT_TYPE_COUNT * 8, true),
     tips = core.allocate(#TIPS * 4, true),
     tipPlaces = core.allocate(UNIT_TYPE_COUNT * 8, true),
-    tipLayers = core.allocate(UNIT_TYPE_COUNT, true),
     tip = core.allocate(4, true),
     scratch = core.allocate(64, true),
     frame = core.allocate(4, true),
@@ -1018,7 +1012,6 @@ local function installButtons(values, rallyOn, stanceOn)
       core.writeInteger(tables.itemPlaces + unit * 8 + 4, core.readInteger(member + ITEM_Y))
       core.writeInteger(tables.tipPlaces + unit * 8, TIP_X)
       core.writeInteger(tables.tipPlaces + unit * 8 + 4, TIP_Y[unit])
-      core.writeByte(tables.tipLayers + unit, TIP_ON_MAP_LAYER[unit] and 1 or 0)
       if place.stance ~= nil then
         -- above the help button, as an offset from this portrait's place in the panel
         local help = HELP_BUTTONS[place.stance]
@@ -1096,7 +1089,6 @@ local function installButtons(values, rallyOn, stanceOn)
   end)
   local hoverText = scan(AOB_HOVER_TEXT, "the game's hover text")
   local tipValues = {
-    TIP_LAYERS = tables.tipLayers,
     CAMERA_X = readOperand(hoverText, HOVER_TEXT_CAMERA_X, "the camera position"),
     CAMERA_Y = readOperand(hoverText, HOVER_TEXT_CAMERA_Y, "the camera position"),
     ITEM_PLACES = tables.itemPlaces,
