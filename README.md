@@ -1,6 +1,6 @@
 # Smarter Recruits
 
-**Author**: Monsterfish
+**Author**: Monsterfish & Krarilotus
 
 Small fixes and buttons for the troops you recruit. Every part can be switched off in the
 settings.
