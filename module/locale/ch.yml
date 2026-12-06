@@ -21,7 +21,7 @@ terrain_speed: 新兵按地形速度行进
 horse_archers_group: 骑射手
 shoot_on_the_way_tooltip: 骑射手在前往集结点的路上可以射击敌人。
 ride_on_tooltip: 骑射手射击时继续保持行进。
-keep_new_orders_tooltip: 新兵在前往集结点途中会听从新下达的指令。
+keep_new_orders_tooltip: 新兵会保留在前往集结点之前收到的指令。
 terrain_speed_tooltip: 前往集结点途中，地形会影响行进速度。
 monks_fix_tooltip: 集结点被占用时，僧侣可使用附近的空闲地块。
 rally_buttons_tooltip: 在招募建筑中点击兵种的集结图标，再点击地图上的目标地点。

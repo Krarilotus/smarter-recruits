@@ -10,9 +10,10 @@
      "nothing to do" - so they stood there for good. Walking now runs the same shoot-on-the-
      move check as an ordinary move order, and the shooting state starts a shot when none is
      chosen.
-  2. A recruit that is given a move order forgets its rally point. A recruit carries a
-     "go to the rally point" flag until its first idle tick; a move order given before that
-     left it set, so the unit walked on to the rally point once it reached its new spot.
+  2. A recruit that is given an order forgets its rally point. A recruit carries a
+     "go to the rally point" flag until its first idle tick; an order given before that
+     left it set, so the unit walked on to the rally point once the order was done.
+     Engineers sent to a siege engine that way stepped out again after boarding.
   3. A stance button in the recruiting buildings: recruits of the player start in the chosen
      stance (normal, defensive or aggressive). The game keeps a stance per group of units
      and only gives a fresh unit a group of its own in scenarios, so in a skirmish a fresh
@@ -85,12 +86,6 @@ local HA_GUARDS = {
   [HA_REPATH] = { 0x8B, 0x1D },
 }
 
--- TribesState::giveTribeMoveInstruction, at `mov word [esi + unit.state], 0x65`.
-local AOB_MOVE_ORDER = "39 6C 24 14 0F BF F9 66 C7 86 ? ? ? ? 65 00 66 89 AE ? ? ? ? 89 AE ? ? ? "
-  .. "? 74 0C C7"
-local MOVE_ORDER_OFFSET = 7
-local MOVE_ORDER_SIZE = 9
-
 -- TribesState::addUnitToNewTribe.
 local AOB_NEW_GROUP = "83 3D ? ? ? ? 00 56 8B F1 74 06 33 C0 5E C2 04 00 57 8B 7C 24 0C 69 FF 90 "
   .. "04 00 00 0F BF 8F ? ? ? ? 83 3C 8D"
@@ -158,6 +153,8 @@ local PIXEL_FORMAT_OPERAND = 2
 local UNIT_OWNER = 0x96
 local UNIT_GO_TO_RALLY_POINT = 0xB0
 local UNIT_STATE = 0x2C0
+local UNIT_NEXT_STATE = 0x2C2             -- the state a fade (0x6D) ends in
+local UNIT_APPEARING = 0x372
 local UNIT_SHOOTING_VARIATION = 0x424
 
 local SKIRMISH_MODE = 0x63
@@ -689,15 +686,20 @@ local function patchCathedralSearch()
   jumpTo(site, stub, CATHEDRAL_LOOP_SIZE)
 end
 
-local function patchMoveOrders(values)
-  local site = scan(AOB_MOVE_ORDER, "where a move order is given") + MOVE_ORDER_OFFSET
-  local v = { GO_TO_RALLY_POINT = values.GO_TO_RALLY_POINT, RESUME = site + MOVE_ORDER_SIZE }
-  local stub = assemble(templates.moveOrder, v, originalBytes(site, MOVE_ORDER_SIZE))
-  jumpTo(site, stub, MOVE_ORDER_SIZE)
+local function patchKeepNewOrders(updateSite)
+  local site = updateSite + UNIT_UPDATE_HOOK
+  local stub = assemble(templates.keepNewOrders, {
+    U_GO_TO_RALLY_POINT = UNITS_STATE_TO_UNITS + UNIT_GO_TO_RALLY_POINT,
+    U_APPEARING = UNITS_STATE_TO_UNITS + UNIT_APPEARING,
+    U_STATE = UNITS_STATE_TO_UNITS + UNIT_STATE,
+    U_NEXT_STATE = UNITS_STATE_TO_UNITS + UNIT_NEXT_STATE,
+    RESUME = site + UNIT_UPDATE_HOOK_SIZE,
+  }, originalBytes(site, UNIT_UPDATE_HOOK_SIZE))
+  jumpTo(site, stub, UNIT_UPDATE_HOOK_SIZE)
+  return stub
 end
 
-local function patchFightOnTheWay(horseArcher, stanceRead, values, followChanges, runWhenAggressive)
-  local updateSite = scan(AOB_UNIT_UPDATE, "where a unit is updated")
+local function patchFightOnTheWay(updateSite, horseArcher, stanceRead, values, followChanges, runWhenAggressive)
   local site = updateSite + UNIT_UPDATE_HOOK
   expectBytes(horseArcher + HA_RALLY_COUNT, HA_GUARDS[HA_RALLY_COUNT], "the rally counters")
   expectBytes(stanceRead + STANCE_READ_TRIBE_SIZE - 2, { 0x69, 0xC0 }, "the group size")
@@ -808,7 +810,9 @@ local function patchFightOnTheWay(horseArcher, stanceRead, values, followChanges
     v.ACQUIRE_SHOOT_TARGET, v.GIVE_TRIBE_INSTRUCTION = site, site
   end
   core.writeByte(v.FOLLOW_ON, followChanges and 1 or 0)
-  local stub = assemble(templates.fightOnTheWay, v, originalBytes(site, UNIT_UPDATE_HOOK_SIZE))
+  v.ORDERS = values.ORDERS
+  local stub = assemble(templates.fightOnTheWay, v,
+    v.ORDERS and "jmp ORDERS" or originalBytes(site, UNIT_UPDATE_HOOK_SIZE))
   if rangedOn then
     for _, patch in ipairs(rangedPatches) do jumpTo(patch[1], patch[2], 7) end
   end
@@ -1160,6 +1164,11 @@ local function enable(self, config)
   local function localPlayer()
     return readOperand(keyHandler(), TOOLBAR_LOCAL_PLAYER, "the local player")
   end
+  local updateSite
+  local function unitUpdate()
+    updateSite = updateSite or scan(AOB_UNIT_UPDATE, "where a unit is updated")
+    return updateSite
+  end
 
   if shootOnTheWay then
     installFeature("Horse archers shooting on the way", function()
@@ -1171,10 +1180,11 @@ local function enable(self, config)
       }, setting(config, "horse_archers", "ride_on"))
     end)
   end
+  local orders
   if keepNewOrders then
-    installFeature("Recruits keeping new orders", function()
-      patchMoveOrders({ GO_TO_RALLY_POINT = unitBase() + UNIT_GO_TO_RALLY_POINT })
-    end)
+    orders = select(2, installFeature("Recruits keeping new orders", function()
+      return patchKeepNewOrders(unitUpdate())
+    end))
   end
   if terrainSpeed then
     installFeature("Terrain slowdown on the way to rally points", function() patchRallySpeed(unitBase()) end)
@@ -1183,7 +1193,7 @@ local function enable(self, config)
   if not rallyButtons and not stanceButton then return end
 
   local state = core.allocate(16, true)
-  local values = { STANCE = state, RALLY_ON = state + 1 }
+  local values = { STANCE = state, RALLY_ON = state + 1, ORDERS = orders }
   local fight = stanceButton and setting(config, "rally", "fight_on_the_way")
   local groupInstall
   if stanceButton then
@@ -1244,8 +1254,8 @@ local function enable(self, config)
   if stanceReady and fight then
     installFeature("Fighting on the way to rally points", function()
       values.GAME_TICKS = core.readInteger(scan(AOB_TICKS, "the game tick counter") + 8)
-      patchFightOnTheWay(horseArcher(), stanceRead(), values, setting(config, "rally", "follow_changes"),
-        setting(config, "rally", "run_when_aggressive"))
+      patchFightOnTheWay(unitUpdate(), horseArcher(), stanceRead(), values,
+        setting(config, "rally", "follow_changes"), setting(config, "rally", "run_when_aggressive"))
     end)
   end
 end

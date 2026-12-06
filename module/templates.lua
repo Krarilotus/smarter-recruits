@@ -95,12 +95,33 @@ shoot:
 jmp RESUME
 ]]
 
--- TribesState::giveTribeMoveInstruction, where a unit is given its move order. A recruit
--- still carries "go to the rally point" until its first idle tick; drop it, or the unit
--- walks to the rally point as soon as it reaches the place it was sent to.
-templates.moveOrder = [[
+-- updateUnits, just before it calls the unit's own update function. ecx = UnitsState + unit
+-- offset (unit fields at ecx + 0x614 + field). A fresh recruit starts in state 0 with
+-- "go to the rally point" (+0xB0) and "appearing" (+0x372) set. Its update function fades
+-- it in and then sends it to the rally point, both only in state 0. Any order puts it into
+-- another state first and leaves both set: once idle again, the unit walks to the rally
+-- point. An engineer that boards a siege engine or tent in that state fades into it (0x6D
+-- with a next state), and the fade's end converts it again because it is still "appearing":
+-- it steps out and walks off while the engine still counts it as crew.
+-- Outside state 0 a recruit drops the rally order. Fading into a next state also ends
+-- "appearing". The recruit's own conversion fade (0x6D into state 0) keeps both.
+templates.keepNewOrders = [[
+cmp word [ecx+U_GO_TO_RALLY_POINT],0
+jne pending
+cmp word [ecx+U_APPEARING],0
+je done
+pending:
+cmp word [ecx+U_STATE],0
+je done
+cmp word [ecx+U_STATE],0x6D
+jne ordered
+cmp word [ecx+U_NEXT_STATE],0
+je done
+mov word [ecx+U_APPEARING],0
+ordered:
+mov word [ecx+U_GO_TO_RALLY_POINT],0
+done:
 ORIGINAL
-mov word [esi+GO_TO_RALLY_POINT],0
 jmp RESUME
 ]]
 
@@ -141,6 +162,7 @@ jmp RESUME
 -- groups, so the id alone can point at someone else's group (with its stance). Units on duty
 -- whose group is gone or shared get a new one from addUnitToNewTribe, as fresh recruits do
 -- (newGroupEntry/newGroupPlayer). Duty ends when the player selects the unit.
+-- With keepNewOrders installed, ORIGINAL is a jump to it; it ends with the game's instruction.
 templates.fightOnTheWay = [[
 push eax
 push edx

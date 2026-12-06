@@ -14,8 +14,8 @@ The recruitment fixes are under **Bugfixes**, the rally and stance controls are 
 
 For one rally point, open your Barracks, click the small button on the archer portrait,
 then click the destination on the map. Recruit an archer by clicking the main part of
-the portrait. To test order priority, give the new archer a move order before it reaches
-the flag. The new destination takes over if **New orders replace the rally destination**
+the portrait. To test order priority, give the new archer a move order while it appears
+at the campfire. It stays at the new destination if **New orders replace the rally order**
 is enabled.
 
 ## Horse archers fight on the way to the rally point
@@ -30,9 +30,10 @@ to it again when you move it, whatever their stance.
 
 ## Recruits keep your new orders
 
-If you sent a freshly recruited unit somewhere else before it reached its rally point, it
-went to the new spot and then walked off to the rally point anyway. Now it stays where you
-sent it.
+If you gave a freshly recruited unit an order before it set off to its rally point, it
+carried out the order and then walked off to the rally point anyway. Now it keeps the order.
+This also holds for computer players, and engineers sent to a siege engine this way stay in
+it instead of stepping out again while the engine still counts them as its crew.
 
 ## Recruits fight their way to the rally point
 
