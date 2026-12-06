@@ -21,7 +21,7 @@ terrain_speed: El terreno afecta a la velocidad de los reclutas
 horse_archers_group: Arqueros a caballo
 shoot_on_the_way_tooltip: Los arqueros a caballo pueden disparar a enemigos mientras se dirigen a un punto de reunión.
 ride_on_tooltip: Los arqueros a caballo continúan moviéndose mientras disparan.
-keep_new_orders_tooltip: Los reclutas obedecen nuevas órdenes dadas camino a su punto de reunión.
+keep_new_orders_tooltip: Los reclutas conservan las órdenes recibidas antes de partir hacia su punto de reunión.
 terrain_speed_tooltip: El terreno afecta a la velocidad de marcha camino a los puntos de reunión.
 monks_fix_tooltip: Los monjes pueden usar una casilla libre cercana si su punto de reunión está ocupado.
 rally_buttons_tooltip: En un edificio de reclutamiento, haz clic en el icono de reunión de un recluta y luego en el destino en el mapa.

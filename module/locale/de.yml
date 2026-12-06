@@ -21,7 +21,7 @@ terrain_speed: Gelände beeinflusst das Tempo der Rekruten
 horse_archers_group: Berittene Bogenschützen
 shoot_on_the_way_tooltip: Berittene Bogenschützen können auf dem Weg zum Sammelpunkt auf Gegner schießen.
 ride_on_tooltip: Berittene Bogenschützen setzen ihren Ritt während des Schießens fort.
-keep_new_orders_tooltip: Rekruten befolgen neue Befehle, die auf dem Weg zum Sammelpunkt erteilt werden.
+keep_new_orders_tooltip: Frische Rekruten behalten Befehle, die sie vor dem Abmarsch zum Sammelpunkt erhalten.
 terrain_speed_tooltip: Das Gelände beeinflusst die Laufgeschwindigkeit auf dem Weg zu Sammelpunkten.
 monks_fix_tooltip: Mönche nutzen ein nahes freies Feld, wenn ihr Sammelpunkt besetzt ist.
 rally_buttons_tooltip: Klicke in einem Rekrutierungsgebäude auf das Sammelpunkt-Symbol eines Rekruten und dann auf das Ziel auf der Karte.

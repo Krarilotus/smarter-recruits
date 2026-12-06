@@ -21,7 +21,7 @@ terrain_speed: Arazi yeni askerlerin hızını etkiler
 horse_archers_group: Atlı okçular
 shoot_on_the_way_tooltip: Atlı okçular bir toplanma noktasına giderken düşmanlara ateş edebilir.
 ride_on_tooltip: Atlı okçular ateş ederken hareketlerini sürdürür.
-keep_new_orders_tooltip: Yeni askerler toplanma noktasına giderken verilen yeni emirlere uyar.
+keep_new_orders_tooltip: Yeni askerler, toplanma noktasına yola çıkmadan önce verilen emirleri korur.
 terrain_speed_tooltip: Toplanma noktalarına giderken arazi yürüme hızını etkiler.
 monks_fix_tooltip: Toplanma noktaları dolu olduğunda keşişler yakındaki boş bir kareyi kullanabilir.
 rally_buttons_tooltip: Bir asker toplama binasında askerin toplanma simgesine, ardından haritada hedefe tıklayın.
