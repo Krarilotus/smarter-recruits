@@ -1,7 +1,7 @@
 name: smarter-recruits-recommended
 display-name: Smarter Recruits Recommended
 author: Monsterfish
-version: 1.0.0
+version: 1.0.15
 type: plugin
 game:
 - SHC==1.41
@@ -13,4 +13,4 @@ meta:
 dependencies:
   framework: '>=3.0.7'
   frontend: '>=1.0.17'
-  smarter-recruits: ^1.0.12
+  smarter-recruits: ^1.0.15
