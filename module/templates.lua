@@ -141,8 +141,8 @@ jmp RESUME
 -- and melee units (REACTS) are marked free to react each tick, as a patrol route would,
 -- so the stance and its range decide whether they go for the next enemy.
 -- A selected unit in the walking state walks where the player sent it: it is not a recruit's
--- fight any more (knights ordered on from their rally point chased enemies instead, 1.0.17). A recruit
--- standing at the rally point (state 0x69, arrived) with a stance is marked free to react
+-- fight any more. A recruit standing at the rally point (state 0x69, arrived) with a stance is
+-- marked free to react
 -- as an idle unit is, whatever its type. So is one that has not left its tile for STILL_TICKS
 -- while still "on its way": without a rally point the recruits gather at their building, and
 -- those that find no free tile there stand about in that state for good (move status 2);
