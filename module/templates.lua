@@ -34,7 +34,8 @@ jmp TAIL
 ]]
 
 -- The same place, when the player's horse archers keep riding to the rally point: ebp = the
--- owner. For the player's horse archers the 40th tick goes straight to looking up the rally
+-- owner. Outside multiplayer (GAME_MODE 1 and 2 are a multiplayer game and its end), for the
+-- player's horse archers the 40th tick goes straight to looking up the rally
 -- point again (the game would stop there to shoot whenever an enemy is close, and so never
 -- follow a rally point that moved), and every other tick runs the shoot-from-the-saddle
 -- check of an ordinary march. Other players' horse archers keep the behaviour above.
@@ -42,6 +43,10 @@ templates.horseArcherKeepRiding = [[
 ORIGINAL
 cmp ebp,[LOCAL_PLAYER]
 jne not_ours
+cmp dword [GAME_MODE],1
+je not_ours
+cmp dword [GAME_MODE],2
+je not_ours
 test edx,edx
 jne shoot_from_saddle
 jmp REPATH
@@ -62,10 +67,16 @@ jmp TAIL
 
 -- UpdateHorseArcher, state 0x69, where it marks the unit free to react to enemies (unit
 -- +0x3FC), which lets its stance send it after them. Not for the player's horse archers on
--- their way to the rally point: they shoot from the saddle and ride on. ebp = the owner.
+-- their way to the rally point outside multiplayer: they shoot from the saddle and ride on.
+-- ebp = the owner.
 templates.horseArcherNoChase = [[
 cmp ebp,[LOCAL_PLAYER]
-je skip
+jne chase
+cmp dword [GAME_MODE],1
+je chase
+cmp dword [GAME_MODE],2
+jne skip
+chase:
 ORIGINAL
 skip:
 jmp RESUME
@@ -164,6 +175,8 @@ jmp RESUME
 -- groups, so the id alone can point at someone else's group (with its stance). Units on duty
 -- whose group is gone or shared get a new one from addUnitToNewTribe, as fresh recruits do
 -- (newGroupEntry/newGroupPlayer). Duty ends when the player selects the unit.
+-- In multiplayer (GAME_MODE 1 and 2) none of this runs and the unit's marks are cleared:
+-- the local player and the selection differ between the peers.
 -- With keepNewOrders installed, ORIGINAL is a jump to it; it ends with the game's instruction.
 templates.fightOnTheWay = [[
 push eax
@@ -172,6 +185,14 @@ push ebx
 mov ebx,eax
 cmp ebx,MARK_COUNT
 jae finish
+cmp dword [GAME_MODE],1
+je multiplayer
+cmp dword [GAME_MODE],2
+jne single_player
+multiplayer:
+mov byte [MARKS+ebx],0
+jmp finish
+single_player:
 test byte [MARKS+ebx],1
 je duty_checked
 mov eax,[ecx+U_UID]

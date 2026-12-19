@@ -758,6 +758,7 @@ local function patchFightOnTheWay(updateSite, horseArcher, stanceRead, values, f
     SLOTS = slots,
     RALLY_COUNTERS = core.readInteger(horseArcher + HA_RALLY_COUNT + 2) - HORSE_ARCHER_SLOT * 4,
     LOCAL_PLAYER = values.LOCAL_PLAYER,
+    GAME_MODE = values.GAME_MODE,
     GAME_TICKS = values.GAME_TICKS,
     TRIBE_SIZE = core.readInteger(stanceRead + STANCE_READ_TRIBE_SIZE),
     TRIBE_STANCES = core.readInteger(stanceRead + STANCE_READ_OPERAND),
@@ -1179,6 +1180,7 @@ local function enable(self, config)
       patchHorseArchers(at, {
         SHOOTING_VARIATION = state - UNIT_STATE + UNIT_SHOOTING_VARIATION,
         LOCAL_PLAYER = localPlayer(),
+        GAME_MODE = core.readInteger(newGroup() + NEW_GROUP_MODE_OPERAND),
       }, setting(config, "horse_archers", "ride_on"))
     end)
   end
