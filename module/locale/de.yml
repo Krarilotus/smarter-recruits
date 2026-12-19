@@ -28,6 +28,6 @@ rally_buttons_tooltip: Klicke in einem Rekrutierungsgebäude auf das Sammelpunkt
 follow_changes_tooltip: Bereits unterwegs befindliche Rekruten folgen einem verlegten Sammelpunkt, bis sie ausgewählt werden.
 stance_button_tooltip: Klicke im Rekrutierungsgebäude auf das Haltungs-Symbol, um die Haltung neuer Rekruten durchzuschalten.
 fight_on_the_way_tooltip: Defensive und aggressive Rekruten können auf dem Weg zum Sammelpunkt kämpfen.
-run_when_aggressive_tooltip: Aggressive Rekruten rennen unterwegs, wenn ihr Einheitentyp rennen kann.
+run_when_aggressive_tooltip: Aggressive Rekruten rennen unterwegs, wenn ihr Einheitentyp rennen kann. Tunnelgräber beeilen sich ebenfalls.
 cat_recruiting_rallying: Rekrutieren und Sammelpunkte
 cat_unit_controls: Truppensteuerung
